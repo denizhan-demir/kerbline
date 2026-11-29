@@ -1,3 +1,5 @@
+import os
+import threading
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, unquote
 
@@ -18,6 +20,19 @@ from core import add_statuses
 app = Flask(__name__)
 # Render sits in front of the app; this makes links use https:// on the live site.
 app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
+# Browsers keep CSS, JS, fonts and icons for a week instead of asking again on every page.
+app.config["SEND_FILE_MAX_AGE_DEFAULT"] = timedelta(days=7)
+
+
+@app.url_defaults
+def static_version(endpoint, values):
+    # "style.css?v=1764456000": the number changes when the file changes (every deploy),
+    # so after an update browsers fetch the new file instead of the week-old copy.
+    if endpoint == "static" and "filename" in values:
+        try:
+            values["v"] = int(os.stat(os.path.join(app.static_folder, values["filename"])).st_mtime)
+        except OSError:
+            pass
 
 # f1 and wsbk are files (modules), the MotoGP classes are objects of one class.
 # The rest of the app doesn't care: it only reads ID, NAME, get_races() and so on.
@@ -769,6 +784,54 @@ def about():
 @app.route("/favicon.ico")
 def favicon():
     return redirect(url_for("static", filename="icons/icon-192.png"))
+
+
+# ---------- Keeping the data warm ----------
+# Every few minutes (cron-job.org's ping to /health is enough) the data the main pages need is
+# loaded in the background. Old data is refreshed there too (core.get_cached), so a visitor
+# never has to wait for the F1, MotoGP or WorldSBK APIs.
+
+WARM_EVERY = timedelta(minutes=8)
+warm_lock = threading.Lock()
+last_warm = datetime.min
+
+
+def warm_up():
+    now = datetime.now(timezone.utc)
+    for series in SERIES.values():
+        jobs = [
+            lambda: series.get_races(now.year),
+            lambda: series.get_standings(now.year),
+            lambda: next_race_for(series, now),
+            lambda: champions.points_left(series, now.year),
+            lambda: season_results.get_season(series, now.year),
+            # The prediction works itself out in its own background job.
+            lambda: predict.get_prediction(series, now.year),
+        ]
+        for job in jobs:
+            try:
+                job()
+            except Exception:
+                app.logger.exception("Warm-up step failed")
+    try:
+        week_program(now)
+    except Exception:
+        app.logger.exception("Warm-up step failed")
+
+
+def start_warm_up():
+    global last_warm
+    with warm_lock:
+        if datetime.now() - last_warm < WARM_EVERY:
+            return
+        last_warm = datetime.now()
+    threading.Thread(target=warm_up, daemon=True).start()
+
+
+@app.before_request
+def keep_warm():
+    # Any visit (or the /health ping) starts a warm-up, at most once every 8 minutes.
+    start_warm_up()
 
 
 @app.route("/health")
