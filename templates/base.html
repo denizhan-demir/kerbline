@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ lang }}">
+<html lang="{{ lang }}" data-series="{{ series.ID if series else '' }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -13,11 +13,41 @@
     <link rel="manifest" href="{{ url_for('manifest') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/archivo.woff') }}" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {# Series switch curtain (static/transition.js). This part has to run before the page is drawn:
+       if the last page started the curtain for this series, the page starts covered and slides open. #}
+    <script>
+        (function () {
+            var root = document.documentElement;
+            try {
+                var saved = JSON.parse(sessionStorage.getItem("kerbline-curtain") || "null");
+                sessionStorage.removeItem("kerbline-curtain");
+                var motionOn = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+                if (saved && motionOn && saved.to === root.dataset.series && Date.now() - saved.at < 12000) {
+                    root.classList.add("curtain-in");
+                }
+            } catch (error) {}
+            // The normal page fade would be drawn on top of the curtain, so skip it this time.
+            window.addEventListener("pagereveal", function (event) {
+                if (event.viewTransition && (root.classList.contains("curtain-in") || root.classList.contains("curtain-cover"))) {
+                    event.viewTransition.skipTransition();
+                }
+            });
+        })();
+    </script>
 </head>
 <body data-locale="{{ 'tr-TR' if lang == 'tr' else 'en-GB' }}" data-tz-yours="{{ t.tz_yours }}" data-tz-track="{{ t.tz_track }}"
       data-series="{{ series.ID if series else '' }}" data-season="{{ season or '' }}" data-driver-info="{{ url_for('driver_info') }}">
     {% set nav_series = series or default_series %}
     {% set nav_season = season or this_year %}
+
+    {# Coloured strips that cover the screen when you switch series. Hidden unless transition.js needs them. #}
+    <div class="curtain" data-series="{{ series.ID if series else '' }}" aria-hidden="true">
+        {% for n in range(6) %}<i style="--n: {{ n }}"></i>{% endfor %}
+        <div class="curtain-label">
+            <b>{{ series.NAME if series else '' }}</b>
+            <span class="curtain-kerb"></span>
+        </div>
+    </div>
 
     <header class="topbar">
         <div class="topbar-inner">
@@ -29,7 +59,7 @@
             <nav class="series-nav" aria-label="{{ t.series }}">
                 <a href="{{ url_for('index') }}" class="home-link{% if page == 'home' %} active{% endif %}">{{ t.home }}</a>
                 {% for item in series_list %}
-                <a href="{{ url_for('series_home', series_id=item.ID) }}" class="{% if series and item.ID == series.ID %}active{% endif %}">
+                <a href="{{ url_for('calendar', series_id=item.ID, season=this_year) }}" data-series="{{ item.ID }}" class="{% if series and item.ID == series.ID %}active{% endif %}">
                     <span class="series-short">{{ item.SHORT }}</span>
                     <span class="series-name">{{ item.NAME }}</span>
                 </a>
@@ -136,6 +166,7 @@
     </dialog>
 
     <script src="{{ url_for('static', filename='site.js') }}"></script>
+    <script src="{{ url_for('static', filename='transition.js') }}"></script>
     {% block scripts %}{% endblock %}
     {# Texts for the intro tour. "tojson" makes them safe to put inside the page. #}
     <script type="application/json" id="tour-data">{{ tour | tojson }}</script>

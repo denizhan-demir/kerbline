@@ -2466,6 +2466,130 @@ tr.is-fav:hover { background: color-mix(in srgb, var(--gold) 10%, transparent); 
     animation-timing-function: var(--ease-spring);
 }
 
+/* ---------- Series switch curtain (static/transition.js) ---------- */
+/* Six skewed strips in the colour of the series you go to, with a kerb on their edges.
+   They slide in from the left on the old page and slide away to the right on the new one. */
+
+.curtain {
+    --c: var(--accent);
+    --c-dark: color-mix(in srgb, var(--c) 30%, #0b0c11);
+    --skew: -14deg;
+    --gap: 36ms;
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: none;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.curtain[data-series="motogp"] { --c: #ff5a14; }
+.curtain[data-series="moto2"] { --c: #2f6bf5; }
+.curtain[data-series="moto3"] { --c: #12a46a; }
+.curtain[data-series="wsbk"] { --c: #7a4cff; }
+
+html.curtain-in .curtain,
+html.curtain-cover .curtain,
+html.curtain-out .curtain { display: block; }
+
+/* While the screen is covered, clicks don't reach the page underneath. */
+html.curtain-in .curtain,
+html.curtain-cover .curtain { pointer-events: auto; }
+
+.curtain i {
+    position: absolute;
+    left: -20%;
+    top: calc(var(--n) * 100% / 6 - 1px);
+    width: 140%;
+    height: calc(100% / 6 + 2px);
+    background: var(--c);
+    transform: translateX(0) skewX(var(--skew));
+}
+
+.curtain i:nth-of-type(even) { background: var(--c-dark); }
+
+/* The kerb: the right edge leads when the strips come in, the left edge when they leave. */
+.curtain i::before,
+.curtain i::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 12px;
+    background: repeating-linear-gradient(180deg, #fff 0 12px, var(--c) 12px 24px);
+}
+
+.curtain i::before { left: -12px; }
+.curtain i::after { right: -12px; }
+
+.curtain-label {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    gap: 20px;
+    padding: 0 16px;
+    color: #fff;
+}
+
+.curtain-label b {
+    font-size: clamp(38px, 12vw, 140px);
+    font-weight: 800;
+    font-stretch: 125%;
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    transform: skewX(-10deg);
+    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* Little kerb under the name that keeps running while the next page loads. */
+.curtain-kerb {
+    width: 140px;
+    height: 8px;
+    border-radius: 2px;
+    background: repeating-linear-gradient(90deg, #fff 0 14px, var(--bg) 14px 28px);
+    transform: skewX(-10deg);
+    animation: kerb-run 0.45s linear infinite;
+}
+
+html.curtain-cover .curtain i {
+    animation: curtain-cover 0.32s cubic-bezier(0.7, 0, 0.3, 1) calc(var(--n) * var(--gap)) both;
+}
+
+html.curtain-cover .curtain-label {
+    animation: curtain-label-in 0.2s var(--ease-out) 0.3s both;
+}
+
+html.curtain-out .curtain i {
+    animation: curtain-open 0.56s cubic-bezier(0.7, 0, 0.2, 1) calc(60ms + var(--n) * var(--gap)) both;
+}
+
+html.curtain-out .curtain-label {
+    animation: curtain-label-out 0.3s cubic-bezier(0.6, 0, 0.9, 0.4) both;
+}
+
+@keyframes curtain-cover {
+    from { transform: translateX(-108%) skewX(var(--skew)); }
+    to { transform: translateX(0) skewX(var(--skew)); }
+}
+
+@keyframes curtain-open {
+    from { transform: translateX(0) skewX(var(--skew)); }
+    to { transform: translateX(108%) skewX(var(--skew)); }
+}
+
+@keyframes curtain-label-in {
+    from { opacity: 0; transform: translateX(-6vw); }
+    to { opacity: 1; transform: none; }
+}
+
+@keyframes curtain-label-out {
+    to { opacity: 0; transform: translateX(10vw); }
+}
+
 /* ---------- Keyframes ---------- */
 
 @keyframes rise {
@@ -2553,6 +2677,8 @@ tr.is-fav:hover { background: color-mix(in srgb, var(--gold) 10%, transparent); 
     }
 
     @view-transition { navigation: none; }
+
+    .curtain { display: none !important; }
 }
 
 /* ---------- Bottom navigation (phones) ---------- */
