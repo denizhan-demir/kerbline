@@ -2467,14 +2467,14 @@ tr.is-fav:hover { background: color-mix(in srgb, var(--gold) 10%, transparent); 
 }
 
 /* ---------- Series switch curtain (static/transition.js) ---------- */
-/* Six skewed strips in the colour of the series you go to, with a kerb on their edges.
-   They slide in from the left on the old page and slide away to the right on the new one. */
+/* Six slanted panels in the colour of the series you go to. They slide in from the left
+   on the old page and slide away to the right on the new one. The panels are lighter
+   at their front edge and cast a soft shadow, so they read as layers, not flat stripes. */
 
 .curtain {
     --c: var(--accent);
-    --c-dark: color-mix(in srgb, var(--c) 30%, #0b0c11);
-    --skew: -14deg;
-    --gap: 36ms;
+    --skew: -10deg;
+    --gap: 34ms;
     position: fixed;
     inset: 0;
     z-index: 1000;
@@ -2483,7 +2483,7 @@ tr.is-fav:hover { background: color-mix(in srgb, var(--gold) 10%, transparent); 
     pointer-events: none;
 }
 
-.curtain[data-series="motogp"] { --c: #ff5a14; }
+.curtain[data-series="motogp"] { --c: #f2591a; }
 .curtain[data-series="moto2"] { --c: #2f6bf5; }
 .curtain[data-series="moto3"] { --c: #12a46a; }
 .curtain[data-series="wsbk"] { --c: #7a4cff; }
@@ -2502,25 +2502,13 @@ html.curtain-cover .curtain { pointer-events: auto; }
     top: calc(var(--n) * 100% / 6 - 1px);
     width: 140%;
     height: calc(100% / 6 + 2px);
-    background: var(--c);
+    background: linear-gradient(90deg,
+        color-mix(in srgb, var(--c) 62%, #000) 10%,
+        var(--c) 60%,
+        color-mix(in srgb, var(--c) 82%, #fff) 100%);
+    box-shadow: 0 0 56px rgba(0, 0, 0, 0.38);
     transform: translateX(0) skewX(var(--skew));
 }
-
-.curtain i:nth-of-type(even) { background: var(--c-dark); }
-
-/* The kerb: the right edge leads when the strips come in, the left edge when they leave. */
-.curtain i::before,
-.curtain i::after {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    width: 12px;
-    background: repeating-linear-gradient(180deg, #fff 0 12px, var(--c) 12px 24px);
-}
-
-.curtain i::before { left: -12px; }
-.curtain i::after { right: -12px; }
 
 .curtain-label {
     position: absolute;
@@ -2528,66 +2516,80 @@ html.curtain-cover .curtain { pointer-events: auto; }
     display: grid;
     place-content: center;
     justify-items: center;
-    gap: 20px;
+    gap: 18px;
     padding: 0 16px;
     color: #fff;
 }
 
 .curtain-label b {
-    font-size: clamp(38px, 12vw, 140px);
-    font-weight: 800;
-    font-stretch: 125%;
-    line-height: 0.9;
-    letter-spacing: -0.02em;
-    text-transform: uppercase;
+    font-size: clamp(44px, 13vw, 132px);
+    font-weight: 780;
+    font-stretch: var(--wide);
+    line-height: 1;
+    letter-spacing: -0.035em;
     white-space: nowrap;
-    transform: skewX(-10deg);
-    text-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    text-shadow: 0 4px 28px rgba(0, 0, 0, 0.18);
 }
 
-/* Little kerb under the name that keeps running while the next page loads. */
-.curtain-kerb {
-    width: 140px;
-    height: 8px;
+/* Thin line under the name with a light that keeps running while the next page loads. */
+.curtain-line {
+    position: relative;
+    width: 112px;
+    height: 2px;
     border-radius: 2px;
-    background: repeating-linear-gradient(90deg, #fff 0 14px, var(--bg) 14px 28px);
-    transform: skewX(-10deg);
-    animation: kerb-run 0.45s linear infinite;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.28);
+}
+
+.curtain-line::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    border-radius: inherit;
+    background: #fff;
+    animation: curtain-load 1s cubic-bezier(0.45, 0, 0.55, 1) infinite;
 }
 
 html.curtain-cover .curtain i {
-    animation: curtain-cover 0.32s cubic-bezier(0.7, 0, 0.3, 1) calc(var(--n) * var(--gap)) both;
+    animation: curtain-cover 0.36s cubic-bezier(0.76, 0, 0.24, 1) calc(var(--n) * var(--gap)) both;
 }
 
 html.curtain-cover .curtain-label {
-    animation: curtain-label-in 0.2s var(--ease-out) 0.3s both;
+    animation: curtain-label-in 0.22s var(--ease-out) 0.3s both;
 }
 
 html.curtain-out .curtain i {
-    animation: curtain-open 0.56s cubic-bezier(0.7, 0, 0.2, 1) calc(60ms + var(--n) * var(--gap)) both;
+    animation: curtain-open 0.62s cubic-bezier(0.76, 0, 0.24, 1) calc(80ms + var(--n) * var(--gap)) both;
 }
 
 html.curtain-out .curtain-label {
-    animation: curtain-label-out 0.3s cubic-bezier(0.6, 0, 0.9, 0.4) both;
+    animation: curtain-label-out 0.28s cubic-bezier(0.5, 0, 0.75, 0) both;
 }
 
 @keyframes curtain-cover {
-    from { transform: translateX(-108%) skewX(var(--skew)); }
+    from { transform: translateX(-112%) skewX(var(--skew)); }
     to { transform: translateX(0) skewX(var(--skew)); }
 }
 
 @keyframes curtain-open {
     from { transform: translateX(0) skewX(var(--skew)); }
-    to { transform: translateX(108%) skewX(var(--skew)); }
+    to { transform: translateX(112%) skewX(var(--skew)); }
 }
 
 @keyframes curtain-label-in {
-    from { opacity: 0; transform: translateX(-6vw); }
+    from { opacity: 0; transform: translateX(-3vw); }
     to { opacity: 1; transform: none; }
 }
 
 @keyframes curtain-label-out {
-    to { opacity: 0; transform: translateX(10vw); }
+    to { opacity: 0; transform: translateX(4vw); }
+}
+
+@keyframes curtain-load {
+    from { transform: translateX(-100%); }
+    to { transform: translateX(250%); }
+}
 }
 
 /* ---------- Keyframes ---------- */
