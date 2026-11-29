@@ -125,9 +125,8 @@
     });
 
     // This page was opened by the curtain: let the browser draw it once, then slide the strips away.
+    // No need to wait: the first frame of the animation is the covered screen itself.
     if (root.classList.contains("curtain-in")) {
-        requestAnimationFrame(function () {
-            requestAnimationFrame(reveal);
-        });
+        reveal();
     }
 })();
