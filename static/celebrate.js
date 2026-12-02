@@ -121,7 +121,7 @@ function celebrate(ribbon) {
     card.setAttribute("aria-label", data.title + ": " + data.name);
 
     const parts = [
-        ["cel-trophy", "🏆"],
+        ["cel-trophy", "trophy"],
         ["cel-title", data.title],
         ["cel-name", data.name],
         ["cel-team", data.team],
@@ -134,7 +134,11 @@ function celebrate(ribbon) {
         }
         const element = document.createElement(className === "cel-trophy" ? "span" : "p");
         element.className = className;
-        element.textContent = text;
+        if (className === "cel-trophy") {
+            element.appendChild(makeIcon("trophy"));
+        } else {
+            element.textContent = text;
+        }
         card.appendChild(element);
     }
 

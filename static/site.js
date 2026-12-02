@@ -2,6 +2,18 @@
 
 const motionOff = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+// A small icon from the set at the top of base.html, like {{ icon("trophy") }} in the templates.
+// Also used by predict.js and celebrate.js.
+function makeIcon(name, kind = "solid") {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "icon icon-" + kind);
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", "#i-" + name);
+    svg.appendChild(use);
+    return svg;
+}
+
 // Points count up from 0 when the standings appear.
 function countUp(element, delay) {
     const text = element.textContent.trim();
@@ -390,10 +402,13 @@ async function openDriver(button) {
     driverDialog.style.setProperty("--team", data.color || "var(--muted)");
     driverDialog.dataset.name = data.name;
     driverPart(".driver-team").textContent = [data.flag, data.team].filter(Boolean).join("  ");
-    // "🏆 2026 World Champion" when the title is decided (set by the standings page).
+    // "2026 World Champion" with a trophy when the title is decided (set by the standings page).
     const championLine = driverPart(".driver-champion");
     championLine.hidden = !data.champion;
-    championLine.textContent = data.champion ? "🏆 " + data.champion : "";
+    championLine.textContent = "";
+    if (data.champion) {
+        championLine.append(makeIcon("trophy"), " " + data.champion);
+    }
     driverPart("#driver-name").textContent = data.name;
     driverPart(".driver-desc").textContent = "";
     driverPart(".driver-initials").textContent = initials(data.name);

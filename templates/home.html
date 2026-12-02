@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros.html" import icon %}
 
 {% block title %}{{ t.site_name }} · {{ t.up_next }}{% endblock %}
 
@@ -49,14 +50,14 @@
 {% set fav = item.favourite %}
 {% if fav %}
 <p class="fav-line">
-    <span class="fav-label">★ {{ t.favourite }}</span>
+    <span class="fav-label">{{ icon("star") }} {{ t.favourite }}</span>
     <span class="fav-name">{{ fav.name }}</span>
     {% if fav.position %}<span class="fav-stat">P{{ fav.position }} · {{ fav.points }} {{ t.points }}</span>{% endif %}
 </p>
 {% endif %}
 {% endmacro %}
 
-{# "🔮 Prediction: Norris 31%" — predict.js fills it in after the page has opened. #}
+{# "Prediction: Norris 31%" — predict.js fills it in after the page has opened. #}
 {% macro prediction_line(item) %}
 {% if item.race and item.season == this_year %}
 <p class="predict-line" hidden data-url="{{ url_for('prediction', series_id=item.series.ID, season=item.season) }}?lang={{ lang }}"
@@ -64,11 +65,11 @@
 {% endif %}
 {% endmacro %}
 
-{# "🏆 2026 World Champion · Lando Norris" once the title is decided. #}
+{# "2026 World Champion · Lando Norris" once the title is decided. #}
 {% macro champion_line(item) %}
 {% if item.champion %}
 <p class="champion-line">
-    <span class="champion-chip">🏆 {{ item.champion.title }}</span>
+    <span class="champion-chip">{{ icon("trophy") }} {{ item.champion.title }}</span>
     <span class="fav-name">{{ item.champion.name }}</span>
 </p>
 {% endif %}
@@ -109,8 +110,7 @@
         {% set link = url_for('calendar', series_id=item.series.ID, season=item.season) %}
         <a class="next-card spotlight" href="{{ link }}{% if race %}#round-{{ race.round }}{% endif %}" style="--i: {{ loop.index0 }}">
             <span class="next-head">
-                <span class="series-short">{{ item.series.SHORT }}</span>
-                <span>{{ item.series.NAME }}</span>
+                <span class="next-series">{{ item.series.NAME }}</span>
                 {% if item.this_weekend %}<span class="badge">{{ t.this_weekend }}</span>{% endif %}
             </span>
 

@@ -13,24 +13,44 @@
     <link rel="manifest" href="{{ url_for('manifest') }}">
     <link rel="preload" href="{{ url_for('static', filename='fonts/archivo.woff') }}" as="font" type="font/woff" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    {# Series switch curtain (static/transition.js). This part has to run before the page is drawn:
-       if the last page started the curtain for this series, the page starts covered and slides open. #}
+    {# Page transitions: the new page slides in from the side you went to (F1 -> MotoGP: from the right,
+       back to F1: from the left). The browser animates it (View Transitions, see style.css); this only
+       works out the direction. It has to be here in <head>, before the new page is drawn. #}
     <script>
         (function () {
-            var root = document.documentElement;
-            try {
-                var saved = JSON.parse(sessionStorage.getItem("kerbline-curtain") || "null");
-                sessionStorage.removeItem("kerbline-curtain");
-                var motionOn = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-                if (saved && motionOn && saved.to === root.dataset.series && Date.now() - saved.at < 12000) {
-                    root.classList.add("curtain-in");
-                }
-            } catch (error) {}
-            // The normal page fade would be drawn on top of the curtain, so skip it this time.
+            var SERIES = ["", "f1", "motogp", "moto2", "moto3", "wsbk"];
+            var PAGES = ["", "standings", "driver"];
+
+            // "/motogp/2026/standings" -> {series: 2, season: 2026, page: 1}; "/" is the home page.
+            function place(path) {
+                var parts = path.split("/").filter(Boolean);
+                return {
+                    series: SERIES.indexOf(parts[0] || ""),
+                    season: Number(parts[1]) || 0,
+                    page: PAGES.indexOf(parts[2] || ""),
+                };
+            }
+
+            // Further right in the menus (or a newer season, or deeper in) is "forward".
+            function direction(from, to) {
+                var a = place(from), b = place(to);
+                if (a.series < 0 || b.series < 0 || a.page < 0 || b.page < 0) return "";
+                if (a.series !== b.series) return b.series > a.series ? "forward" : "back";
+                if (a.season !== b.season) return b.season > a.season ? "forward" : "back";
+                if (a.page !== b.page) return b.page > a.page ? "forward" : "back";
+                return "";
+            }
+
+            // The old page notes where it was; the new page compares that with where it is now.
+            window.addEventListener("pageswap", function () {
+                try { sessionStorage.setItem("kerbline-from", location.pathname); } catch (error) {}
+            });
             window.addEventListener("pagereveal", function (event) {
-                if (event.viewTransition && (root.classList.contains("curtain-in") || root.classList.contains("curtain-cover"))) {
-                    event.viewTransition.skipTransition();
-                }
+                if (!event.viewTransition || !event.viewTransition.types) return;
+                var from = null;
+                try { from = sessionStorage.getItem("kerbline-from"); } catch (error) {}
+                var way = from ? direction(from, location.pathname) : "";
+                if (way) event.viewTransition.types.add(way);
             });
         })();
     </script>
@@ -40,14 +60,23 @@
     {% set nav_series = series or default_series %}
     {% set nav_season = season or this_year %}
 
-    {# Coloured strips that cover the screen when you switch series. Hidden unless transition.js needs them. #}
-    <div class="curtain" data-series="{{ series.ID if series else '' }}" aria-hidden="true">
-        {% for n in range(6) %}<i style="--n: {{ n }}"></i>{% endfor %}
-        <div class="curtain-label">
-            <b>{{ series.NAME if series else '' }}</b>
-            <span class="curtain-line"></span>
-        </div>
-    </div>
+    {# Icons, drawn once and used with <use href="#i-…">. Not display:none, or the gold gradient wouldn't render. #}
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+        <defs>
+            <linearGradient id="kl-gold" gradientUnits="userSpaceOnUse" x1="0" y1="3" x2="0" y2="21">
+                <stop offset="0" stop-color="#ffe7a0"/>
+                <stop offset="0.45" stop-color="#f5c84c"/>
+                <stop offset="1" stop-color="#b98018"/>
+            </linearGradient>
+        </defs>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.4 12 4l8 6.4V19a1 1 0 0 1-1 1h-4.25v-5.5h-5.5V20H5a1 1 0 0 1-1-1z"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.75" y="5.25" width="16.5" height="15" rx="3"/><path d="M8 3.5v3.5M16 3.5v3.5M3.75 10h16.5M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></symbol>
+        <symbol id="i-podium" viewBox="0 0 24 24"><path d="M3 20v-6.5h6V8.5h6v6.5h6V20zM9 13.5V20M15 15v5"/></symbol>
+        <symbol id="i-trophy" viewBox="0 0 24 24"><path d="M7 3h10v6.3a5 5 0 0 1-10 0z"/><path d="M7 4.6H3.9a.6.6 0 0 0-.6.6c0 3 1.7 5.2 4.6 5.8l.4-1.7c-1.7-.4-2.8-1.6-3-3.1H7zM17 4.6h3.1a.6.6 0 0 1 .6.6c0 3-1.7 5.2-4.6 5.8l-.4-1.7c1.7-.4 2.8-1.6 3-3.1H17z"/><path d="M10.9 14h2.2v3.4h-2.2z"/><path d="M7.8 21v-1.3c0-1.2 1-2.2 2.2-2.2h4c1.2 0 2.2 1 2.2 2.2V21z"/></symbol>
+        <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M11 3.5l1.8 4.9 4.9 1.8-4.9 1.8L11 16.9l-1.8-4.9-4.9-1.8 4.9-1.8zM18.5 14.5v5M16 17h5"/></symbol>
+        <symbol id="i-confetti" viewBox="0 0 24 24"><path d="M4 20.5 7.6 9.8l7 7zM14.2 3.8c.9 1.5.7 3.1-.4 4.3M20.6 10.2c-1.5-.9-3.1-.7-4.3.4M17.6 3.4v1.4M20.9 6.6h-1.4M10.2 4.6l.6.6"/></symbol>
+        <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></symbol>
+    </svg>
 
     <header class="topbar">
         <div class="topbar-inner">
@@ -60,8 +89,9 @@
                 <a href="{{ url_for('index') }}" class="home-link{% if page == 'home' %} active{% endif %}">{{ t.home }}</a>
                 {% for item in series_list %}
                 <a href="{{ url_for('calendar', series_id=item.ID, season=this_year) }}" data-series="{{ item.ID }}" class="{% if series and item.ID == series.ID %}active{% endif %}">
-                    <span class="series-short">{{ item.SHORT }}</span>
+                    {# Full name on wide screens, "F1 · MotoGP · …" where space is tight. #}
                     <span class="series-name">{{ item.NAME }}</span>
+                    <span class="series-tab">{{ item.SHORT if item.ID == "f1" else item.NAME }}</span>
                 </a>
                 {% endfor %}
             </nav>
@@ -112,15 +142,15 @@
 
     <nav class="bottom-nav">
         <a href="{{ url_for('index') }}" class="{% if page == 'home' %}active{% endif %}">
-            <span class="bottom-icon" aria-hidden="true">🏁</span>
+            <svg class="icon icon-line bottom-icon" aria-hidden="true"><use href="#i-home"/></svg>
             <span>{{ t.home }}</span>
         </a>
         <a href="{{ url_for('calendar', series_id=nav_series.ID, season=nav_season) }}" class="{% if page == 'calendar' %}active{% endif %}">
-            <span class="bottom-icon" aria-hidden="true">📅</span>
+            <svg class="icon icon-line bottom-icon" aria-hidden="true"><use href="#i-calendar"/></svg>
             <span>{{ t.calendar }}</span>
         </a>
         <a href="{{ url_for('standings', series_id=nav_series.ID, season=nav_season) }}" class="{% if page == 'standings' %}active{% endif %}">
-            <span class="bottom-icon" aria-hidden="true">🏆</span>
+            <svg class="icon icon-line bottom-icon" aria-hidden="true"><use href="#i-podium"/></svg>
             <span>{{ t.standings }}</span>
         </a>
     </nav>
@@ -166,7 +196,6 @@
     </dialog>
 
     <script src="{{ url_for('static', filename='site.js') }}"></script>
-    <script src="{{ url_for('static', filename='transition.js') }}"></script>
     {% block scripts %}{% endblock %}
     {# Texts for the intro tour. "tojson" makes them safe to put inside the page. #}
     <script type="application/json" id="tour-data">{{ tour | tojson }}</script>

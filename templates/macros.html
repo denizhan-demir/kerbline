@@ -1,5 +1,8 @@
 {# Bits of HTML used on more than one page. Import with: {% from "macros.html" import champion_ribbon with context %} #}
 
+{# A small icon from the set at the top of base.html. kind "line" is drawn with strokes, "solid" is filled. #}
+{% macro icon(name, kind="solid") %}<svg class="icon icon-{{ kind }}" aria-hidden="true"><use href="#i-{{ name }}"/></svg>{% endmacro %}
+
 {# The champion's banner. celebrate.js finds it (data-celebrate) and plays the celebration. #}
 {% macro champion_ribbon(item) %}
 {% set colors = item.colors %}
@@ -8,12 +11,12 @@
      data-auto="{{ 'yes' if season == this_year else '' }}" data-colors="{{ colors | join(',') }}"
      data-name="{{ item.row.name }}" data-title="{{ item.title }}" data-team="{{ item.row.team or '' }}"
      data-sub="{{ item.sub }}" data-close="{{ t.tap_to_close }}">
-    <span class="ribbon-trophy" aria-hidden="true">🏆</span>
+    <span class="ribbon-trophy" aria-hidden="true">{{ icon("trophy") }}</span>
     <span class="ribbon-text">
         <span class="ribbon-title">{{ item.title }}</span>
         <span class="ribbon-name">{% if item.row.flag %}{{ item.row.flag }} {% endif %}{{ item.row.name }}</span>
         {% if item.sub %}<span class="ribbon-sub">{{ item.sub }}</span>{% endif %}
     </span>
-    <button type="button" class="ribbon-replay" aria-label="{{ t.celebrate_again }}">🎉<span>{{ t.celebrate_again }}</span></button>
+    <button type="button" class="ribbon-replay" aria-label="{{ t.celebrate_again }}">{{ icon("confetti", "line") }}<span>{{ t.celebrate_again }}</span></button>
 </div>
 {% endmacro %}

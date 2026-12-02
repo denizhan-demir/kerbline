@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import champion_ribbon with context %}
+{% from "macros.html" import champion_ribbon, icon with context %}
 
 {% block content %}
 {# The data a driver button carries to the driver panel. #}
@@ -23,7 +23,7 @@ data-name="{{ row.name }}" data-slug="{{ row.name | slug }}" data-flag="{{ row.f
         {% for row in standings.drivers[:3] %}
         <button type="button" class="leader spotlight driver-link{% if row.champion %} champion{% endif %}" style="--team: {{ row.color }}; --i: {{ loop.index0 }}" {{ driver_data(row) }}>
             <span class="leader-pos">{{ row.position }}</span>
-            {% if row.champion %}<span class="champion-chip">🏆 {{ t.champion }}</span>{% endif %}
+            {% if row.champion %}<span class="champion-chip">{{ icon("trophy") }} {{ t.champion }}</span>{% endif %}
             <span class="leader-name">{{ row.flag }} {{ row.name }}</span>
             <span class="leader-team">{{ row.team }}</span>
             <span class="leader-points"><b class="count-up">{{ row.points }}</b> {{ t.points }}</span>
@@ -95,7 +95,7 @@ data-name="{{ row.name }}" data-slug="{{ row.name | slug }}" data-flag="{{ row.f
                 <tr style="--team: {{ row.color }}; --pct: {{ row.pct }}%; --k: {{ loop.index0 }}">
                     <td class="pos">{{ row.position }}</td>
                     <td>
-                        <div>{{ row.name }}{% if row.champion %}<span class="champion-chip">🏆 {{ t.champion }}</span>{% endif %}</div>
+                        <div>{{ row.name }}{% if row.champion %}<span class="champion-chip">{{ icon("trophy") }} {{ t.champion }}</span>{% endif %}</div>
                         <div class="points-bar"></div>
                     </td>
                     {% if show_wins %}<td class="pts">{{ row.wins }}</td>{% endif %}

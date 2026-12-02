@@ -183,7 +183,7 @@ async function addPredictionNote(results, round) {
     const note = document.createElement("p");
     note.className = "predict-note " + (past.hit ? "hit" : "miss");
     const pick = document.createElement("span");
-    pick.textContent = `🔮 ${predictionCard.dataset.pick}: ${past.favourite} (${past.chance}%)`;
+    pick.append(makeIcon("sparkle", "line"), ` ${predictionCard.dataset.pick}: ${past.favourite} (${past.chance}%)`);
     const verdict = document.createElement("b");
     verdict.textContent = past.hit
         ? "✓ " + predictionCard.dataset.called
@@ -203,7 +203,7 @@ for (const line of document.querySelectorAll(".predict-line")) {
         line.textContent = "";
         const label = document.createElement("span");
         label.className = "predict-label";
-        label.textContent = "🔮 " + line.dataset.label;
+        label.append(makeIcon("sparkle", "line"), " " + line.dataset.label);
         const name = document.createElement("span");
         name.className = "fav-name";
         name.textContent = favourite.name;

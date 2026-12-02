@@ -1,3 +1,4 @@
+{% from "macros.html" import icon %}
 {% macro podium(drivers) %}
 <div class="podium">
     {% for driver in drivers %}
@@ -82,14 +83,14 @@
 
     {%- if r.race_top3 %}
     <div>
-        <p class="label">🏆 {{ t.race }}</p>
+        <p class="label">{{ icon("trophy") }} {{ t.race }}</p>
         {{ podium(r.race_top3) }}
     </div>
     {% endif %}
 
     {%- for item in r.podiums %}
     <div>
-        <p class="label">{% if item.trophy %}🏆 {% endif %}{{ t.get(item.label, item.label) }}</p>
+        <p class="label">{% if item.trophy %}{{ icon("trophy") }} {% endif %}{{ t.get(item.label, item.label) }}</p>
         {{ podium(item.rows) }}
     </div>
     {% endfor -%}

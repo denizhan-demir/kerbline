@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "macros.html" import icon %}
 
 {% block toolbar %}
 <div class="toggle">
@@ -117,7 +118,7 @@
              data-track-street="{{ t.track_street }}" data-track-fast="{{ t.track_fast }}"
              data-track-technical="{{ t.track_technical }}" data-track-balanced="{{ t.track_balanced }}">
         <div class="predict-head">
-            <span class="predict-icon" aria-hidden="true">🔮</span>
+            <span class="predict-icon" aria-hidden="true">{{ icon("sparkle", "line") }}</span>
             <div>
                 <h2 class="chart-title">{{ t.prediction }}</h2>
                 <p class="predict-sub"></p>
