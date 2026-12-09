@@ -180,7 +180,7 @@ def moto_season(series, season):
             if session.get("status") == "FINISHED":
                 finished[motogp.session_label(session)] = session["id"]
             if motogp.session_label(session) == "Race":
-                race_start = session.get("date")
+                race_start = motogp.real_time(session.get("date"), event["country"]["iso"])
 
         found = False
         for label, main in (("Sprint", False), ("Race", True)):

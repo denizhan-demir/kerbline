@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 from core import add_percentages, get_cached, make_session, to_flag
 
@@ -63,6 +64,19 @@ COUNTRY_TIMEZONES = {
 
 
 # ---------- Shared by all three classes ----------
+
+def real_time(raw, iso):
+    # The API gives the clock time at the track but labels it "+00:00", as if it were UTC.
+    # Checked against the official schedules: Qatar 2026, race "19:00+00:00" started at 16:00 UTC
+    # (19:00 in Qatar); Valencia 2026, race "14:00+00:00" started at 13:00 UTC (14:00 in Spain).
+    # So we read that clock time in the track's time zone and turn it into real UTC.
+    # A time with any other offset, or from a country we don't know, is kept as it is.
+    zone = COUNTRY_TIMEZONES.get(iso)
+    if not raw or not zone or not raw.endswith(("+00:00", "Z")):
+        return raw
+    clock = datetime.fromisoformat(raw[:19])
+    return clock.replace(tzinfo=ZoneInfo(zone)).astimezone(timezone.utc).isoformat()
+
 
 def max_age_for(season):
     if season < datetime.now().year:
@@ -216,7 +230,7 @@ class MotoSeries:
     def race_session_time(self, season, event):
         for session in self.event_sessions(season, event):
             if session.get("type") == "RAC" and session.get("date"):
-                return session["date"]
+                return real_time(session["date"], event["country"]["iso"])
         return None
 
     def get_races(self, season):
@@ -266,7 +280,8 @@ class MotoSeries:
             if not session.get("date"):
                 continue
             label = session_label(session)
-            session_list.append(make_session(label, session["date"][:10], session["date"][11:]))
+            start = real_time(session["date"], event["country"]["iso"])
+            session_list.append(make_session(label, start[:10], start[11:]))
             if session.get("status") == "FINISHED":
                 finished[label] = session["id"]
         session_list.sort(key=lambda s: s["utc"])
