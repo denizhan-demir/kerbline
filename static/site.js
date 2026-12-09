@@ -486,3 +486,87 @@ if (driverDialog) {
         }
     });
 }
+
+
+// ---------- Live now ----------
+// The page brings the sessions of the next day or so (start time and roughly how long each takes,
+// see live_sessions in app.py). Every half minute we look which ones are running and mark them:
+// a red dot on the series in the menu, the "Live" strip at the top (on the home page for every
+// series, on a series' own pages for that series), the race card and the line in "This week".
+
+const liveSessions = (function () {
+    try {
+        return JSON.parse(document.getElementById("live-data").textContent);
+    } catch (error) {
+        return [];
+    }
+})();
+
+function runningNow() {
+    const now = Date.now();
+    return liveSessions.filter(function (session) {
+        const start = Date.parse(session.utc);
+        return now >= start && now < start + session.mins * 60000;
+    });
+}
+
+function markLive() {
+    const live = runningNow();
+    const pageSeries = document.documentElement.dataset.series || "";
+
+    for (const link of document.querySelectorAll(".series-nav a[data-series]")) {
+        link.classList.toggle("is-live", live.some(function (session) {
+            return session.series === link.dataset.series;
+        }));
+    }
+
+    const banner = document.querySelector(".live-banner");
+    const shown = live.filter(function (session) {
+        return !pageSeries || session.series === pageSeries;
+    });
+    if (banner) {
+        banner.hidden = shown.length === 0;
+        if (shown.length) {
+            const first = shown[0];
+            const parts = [first.name, first.race];
+            if (!pageSeries) {
+                parts.unshift(first.seriesName);
+            }
+            banner.querySelector(".live-what").textContent = parts.join(" · ") + (shown.length > 1 ? "  +" + (shown.length - 1) : "");
+            banner.href = first.url;
+        }
+    }
+
+    // On a calendar: the card of the round that's running right now.
+    for (const card of document.querySelectorAll(".race-card[data-round]")) {
+        const isLive = live.some(function (session) {
+            return session.url.split("#")[0] === location.pathname && session.round === card.dataset.round;
+        });
+        card.classList.toggle("is-live", isLive);
+        let pill = card.querySelector(".live-pill");
+        if (isLive && !pill) {
+            pill = document.createElement("span");
+            pill.className = "live-pill";
+            pill.textContent = banner ? banner.querySelector(".live-tag").textContent : "Live";
+            const top = card.querySelector(".rc-top");
+            if (top) {
+                top.appendChild(pill);
+            }
+        } else if (!isLive && pill) {
+            pill.remove();
+        }
+    }
+
+    // On the home page: the session in "This week" that's running.
+    for (const item of document.querySelectorAll(".week-item[data-series]")) {
+        item.classList.toggle("is-live", live.some(function (session) {
+            return session.series === item.dataset.series && session.utc === item.dataset.utc;
+        }));
+    }
+}
+
+if (liveSessions.length) {
+    markLive();
+    setInterval(markLive, 30000);
+}
+

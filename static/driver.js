@@ -108,6 +108,45 @@ function fillTable(box, results, labels) {
     box.appendChild(table);
 }
 
+// This driver against the teammate: one split bar per number, the driver's part in the team colour.
+function fillTeammate(mate) {
+    const card = document.getElementById("driver-mate");
+    if (!card || !mate) {
+        return;
+    }
+    const link = card.querySelector(".mate-them");
+    link.textContent = mate.name.split(" ").slice(-1)[0];
+    link.href = location.pathname.replace(/[^/]+$/, mate.slug) + location.search;
+
+    const rows = card.querySelector(".mate-rows");
+    rows.textContent = "";
+    mate.rows.forEach(function (row, index) {
+        const total = row.me + row.them;
+        const share = total > 0 ? (row.me / total) * 100 : 50;
+        const line = document.createElement("div");
+        line.className = "mate-row" + (row.me > row.them ? " leads" : row.me < row.them ? " trails" : "");
+        line.style.setProperty("--share", share + "%");
+        line.style.setProperty("--n", index);
+
+        const mine = document.createElement("b");
+        mine.className = "mate-num";
+        mine.textContent = row.me;
+        const label = document.createElement("span");
+        label.className = "mate-label";
+        label.textContent = card.dataset[row.key];
+        const bar = document.createElement("span");
+        bar.className = "mate-bar";
+        bar.setAttribute("aria-hidden", "true");
+        const theirs = document.createElement("b");
+        theirs.className = "mate-num";
+        theirs.textContent = row.them;
+
+        line.append(mine, label, bar, theirs);
+        rows.appendChild(line);
+    });
+    card.hidden = false;
+}
+
 async function loadSeason() {
     const bars = document.getElementById("driver-bars");
     const tableBox = document.getElementById("driver-results");
@@ -122,6 +161,7 @@ async function loadSeason() {
         fillStats(data.stats);
     }
     fillCareer(data.career);
+    fillTeammate(data.teammate);
     if (!data.results.length) {
         chartMessage(bars, driverPage.dataset.empty);
         chartMessage(tableBox, driverPage.dataset.empty);

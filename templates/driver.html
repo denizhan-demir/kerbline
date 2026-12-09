@@ -2,6 +2,7 @@
 {% from "macros.html" import champion_ribbon, icon with context %}
 
 {% block title %}{{ row.name }} · {{ series.NAME }} {{ season }} · {{ t.site_name }}{% endblock %}
+{% block description %}{{ t.share_driver.format(name=row.name, team=row.team, position=row.position, points=row.points, series=series.NAME, season=season) }}{% endblock %}
 
 {% block header %}
 {% set words = row.name.split() %}
@@ -51,6 +52,17 @@
                 <p class="note">{{ t.chart_loading }} {{ t.chart_slow }}</p>
             </div>
         </div>
+    </section>
+
+    {# Filled in by driver.js: this driver against the teammate, one split bar per number. #}
+    <section class="mate-card" id="driver-mate" hidden style="--team: {{ row.color }}"
+             data-ahead="{{ t.races_ahead }}" data-points="{{ t.points_full }}" data-wins="{{ t.wins }}" data-podiums="{{ t.podiums }}">
+        <h2 class="section-title">{{ t.teammate_title }}</h2>
+        <div class="mate-head">
+            <span class="mate-me">{{ row.name.split()[-1] }}</span>
+            <a class="mate-them" href="#"></a>
+        </div>
+        <div class="mate-rows"></div>
     </section>
 
     <h2 class="section-title">{{ t.season_results }}</h2>

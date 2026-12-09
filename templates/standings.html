@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 {% from "macros.html" import champion_ribbon, icon with context %}
 
+{% block title %}{{ series.NAME }} {{ season }} · {{ t.standings }} · {{ t.site_name }}{% endblock %}
+{% block description %}{{ t.share_standings.format(series=series.NAME, season=season) }}{% endblock %}
+
 {% block content %}
 {# The data a driver button carries to the driver panel. #}
 {% macro driver_data(row) -%}

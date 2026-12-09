@@ -8,6 +8,18 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="{{ t.site_name }}">
     <title>{% block title %}{{ series.NAME }} {{ season }} · {{ t.site_name }}{% endblock %}</title>
+    {# What a shared link shows (WhatsApp, Instagram, X...) and what search engines show under the title. #}
+    <meta name="description" content="{% block description %}{{ t.share_home }}{% endblock %}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ t.site_name }}">
+    <meta property="og:title" content="{{ self.title() | trim }}">
+    <meta property="og:description" content="{{ self.description() | trim }}">
+    <meta property="og:url" content="{{ request.base_url }}">
+    <meta property="og:image" content="{{ url_for('static', filename='og/' ~ (series.ID if series else 'kerbline') ~ '.png', _external=True) }}">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="{{ 'tr_TR' if lang == 'tr' else 'en_GB' }}">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='icons/icon-192.png') }}">
     <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
     <link rel="manifest" href="{{ url_for('manifest') }}">
@@ -104,6 +116,12 @@
     </header>
 
     <main class="page">
+        {# Shown by site.js while a session is running: "Live · Race · Abu Dhabi Grand Prix". #}
+        <a class="live-banner" href="#" hidden>
+            <span class="live-tag"><span class="live-dot" aria-hidden="true"></span>{{ t.live }}</span>
+            <span class="live-what"></span>
+            <span class="live-arrow" aria-hidden="true">›</span>
+        </a>
         {% block header %}
         <div class="page-head">
             <div class="title-row">
@@ -194,6 +212,7 @@
         </div>
     </dialog>
 
+    <script type="application/json" id="live-data">{{ live | tojson }}</script>
     <script src="{{ url_for('static', filename='site.js') }}"></script>
     {% block scripts %}{% endblock %}
     {# Texts for the intro tour. "tojson" makes them safe to put inside the page. #}

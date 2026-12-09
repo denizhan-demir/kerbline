@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "macros.html" import icon %}
 
+{% block description %}{{ t.share_calendar.format(series=series.NAME, season=season) }}{% endblock %}
+
 {% block toolbar %}
 <div class="toggle">
     <button id="btn-yours" class="active">{{ t.your_time }}</button>

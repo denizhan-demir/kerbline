@@ -2981,6 +2981,133 @@ html:active-view-transition-type(back)::view-transition-new(page-content) { anim
     .series-nav a { padding: 7px 7px; font-size: 12.5px; }
 }
 
+/* ---------- Driver page: against the teammate (driver.js) ---------- */
+/* Each number is one bar split in two: this driver's part in the team colour on the left,
+   the teammate's part on the right. The bigger number is the brighter one. */
+
+.mate-card { margin-bottom: 28px; }
+
+.mate-head {
+    display: flex;
+    justify-content: space-between;
+    margin: -4px 0 10px;
+    font-size: 15px;
+    font-weight: 750;
+    font-stretch: var(--wide);
+}
+
+.mate-me { color: var(--team, var(--text)); }
+.mate-them { color: var(--text); text-decoration: none; }
+.mate-them:hover { text-decoration: underline; }
+
+.mate-rows {
+    display: grid;
+    gap: 14px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+}
+
+.mate-row {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr) 52px;
+    grid-template-areas: "label label label" "me bar them";
+    align-items: center;
+    row-gap: 6px;
+}
+
+.mate-label { grid-area: label; color: var(--muted); font-size: 12.5px; text-align: center; }
+.mate-num { font-size: 18px; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--muted); }
+.mate-num:first-child { grid-area: me; }
+.mate-num:last-child { grid-area: them; text-align: right; }
+.mate-row.leads .mate-num:first-child,
+.mate-row.trails .mate-num:last-child { color: var(--text); }
+
+.mate-bar {
+    grid-area: bar;
+    height: 8px;
+    border-radius: 999px;
+    background:
+        linear-gradient(90deg, var(--team, var(--accent)) 0 var(--share), transparent var(--share)),
+        color-mix(in srgb, var(--text) 22%, transparent);
+    /* A thin gap where the two parts meet. */
+    box-shadow: inset 0 0 0 1px var(--surface);
+    transform-origin: left;
+    animation: mate-grow 0.8s calc(0.1s + var(--n) * 0.08s) var(--ease-out) both;
+}
+
+@keyframes mate-grow { from { transform: scaleX(0); } }
+
+/* ---------- Live now (site.js marks what's running) ---------- */
+
+@keyframes live-pulse {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 70%, transparent); }
+    70% { box-shadow: 0 0 0 7px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+.live-dot {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: live-pulse 1.6s ease-out infinite;
+}
+
+/* "Live · Race · Abu Dhabi Grand Prix" at the top of the page. */
+.live-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0 0 18px;
+    padding: 11px 14px;
+    border-radius: 14px;
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 38%, transparent);
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.live-banner[hidden] { display: none; }
+.live-tag { display: inline-flex; flex: none; align-items: center; gap: 8px; color: var(--accent); font-weight: 750; }
+.live-what { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-arrow { color: var(--muted); font-size: 20px; line-height: 1; }
+
+/* A red dot after a series in the menu (white on the red pill of the series you're on). */
+.series-nav a.is-live::after {
+    content: "";
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-left: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: live-pulse 1.6s ease-out infinite;
+}
+
+.series-nav a.is-live.active::after { background: white; }
+
+.race-card.is-live { border-color: var(--accent); }
+
+.live-pill {
+    flex: none;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: white;
+    font-size: 10.5px;
+    font-weight: 750;
+}
+
+.week-item.is-live a { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.week-item.is-live .week-time { color: var(--accent); }
+/* A practice session that's running shows even when practice is folded away. */
+.week-list.hide-practice .week-item.practice.is-live { display: block; }
+
 /* ---------- Touch screens ---------- */
 /* There's no mouse to move away, so the hover lift would stick after a tap. The press effect stays. */
 

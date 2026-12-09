@@ -141,7 +141,7 @@
         </div>
         <ol class="week-list hide-practice">
             {% for item in week %}
-            <li class="week-item{% if item.practice %} practice{% endif %}" data-utc="{{ item.session.utc }}" data-tz="{{ item.race.tz }}">
+            <li class="week-item{% if item.practice %} practice{% endif %}" data-utc="{{ item.session.utc }}" data-tz="{{ item.race.tz }}" data-series="{{ item.series.ID }}">
                 <a href="{{ url_for('calendar', series_id=item.series.ID, season=item.season) }}#round-{{ item.race.round }}">
                     <span class="week-time"></span>
                     <span class="series-short">{{ item.series.SHORT }}</span>

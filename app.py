@@ -70,6 +70,10 @@ TRANSLATIONS = {
     "en": {
         "site_name": "Kerbline",
         "home": "Home",
+        "share_home": "F1, MotoGP, Moto2, Moto3 and WorldSBK in one place: the next races with countdowns, every session in your time zone, results and standings.",
+        "share_calendar": "The {series} {season} calendar: every session in your time zone, results and Kerbline's prediction for the next race.",
+        "share_standings": "{series} {season} standings: drivers, teams and the title fight, round by round.",
+        "share_driver": "{name}, {team}: P{position} with {points} points in {series} {season}.",
         "up_next": "Up next",
         "this_weekend": "This weekend",
         "no_next": "The next season's calendar isn't out yet.",
@@ -106,6 +110,10 @@ TRANSLATIONS = {
         "unavailable": "Data is unavailable right now. Please try again later.",
         "loading": "Loading results…",
         "next": "NEXT",
+        "live": "Live",
+        "teammate_title": "Against the teammate",
+        "races_ahead": "Ahead in races",
+        "points_full": "Points",
         "tbc": "TBC",
         "sprint_qualifying": "Sprint Qualifying",
         "sprint_winner": "Sprint winner",
@@ -199,6 +207,10 @@ TRANSLATIONS = {
     "tr": {
         "site_name": "Kerbline",
         "home": "Ana sayfa",
+        "share_home": "F1, MotoGP, Moto2, Moto3 ve WorldSBK tek yerde: geri sayımlı sıradaki yarışlar, senin saatinle tüm seanslar, sonuçlar ve puan durumu.",
+        "share_calendar": "{series} {season} takvimi: senin saatinle tüm seanslar, sonuçlar ve sıradaki yarış için Kerbline tahmini.",
+        "share_standings": "{series} {season} puan durumu: sürücüler, takımlar ve tur tur şampiyonluk yarışı.",
+        "share_driver": "{name}, {team}: {series} {season} sezonunda {points} puanla P{position}.",
         "up_next": "Sıradaki yarışlar",
         "this_weekend": "Bu hafta sonu",
         "no_next": "Gelecek sezonun takvimi henüz açıklanmadı.",
@@ -235,6 +247,10 @@ TRANSLATIONS = {
         "unavailable": "Verilere şu anda ulaşılamıyor. Lütfen daha sonra tekrar dene.",
         "loading": "Sonuçlar yükleniyor…",
         "next": "SIRADAKİ",
+        "live": "Canlı",
+        "teammate_title": "Takım arkadaşına karşı",
+        "races_ahead": "Yarışta önde",
+        "points_full": "Puan",
         "tbc": "Açıklanacak",
         "sprint_qualifying": "Sprint Sıralama",
         "sprint_winner": "Sprint kazananı",
@@ -443,6 +459,7 @@ def render_page(template, lang, **context):
         this_year=datetime.now().year,
         season_shown=season_shown,
         menu_season=menu_season,
+        live=live_for(lang),
         # The intro tour for this page (texts in tour.py, shown by static/tour.js).
         tour=tour.tour_for(context.get("page"), lang),
         **context,
@@ -585,6 +602,74 @@ def week_program(now):
     return items
 
 
+# ---------- Live now ----------
+# Every page brings the sessions of the next day or so; site.js checks every half minute which of
+# them are running and marks them (a red dot in the series menu, a "Live" strip, the race card).
+# Done in the browser, so it's right even when the page itself comes from the browser's cache.
+
+LIVE_FOR = timedelta(minutes=5)
+live_cache = {"at": datetime.min, "items": []}
+
+
+def session_minutes(series_id, name):
+    # Roughly how long a session takes, so we know when "live" is over.
+    lower = name.lower()
+    if series_id == "f1":
+        if lower == "race":
+            return 120
+        if "sprint" in lower:
+            return 45
+        return 60
+    if "warm" in lower:
+        return 10
+    if "superpole race" in lower:
+        return 20
+    if "superpole" in lower or "qualifying" in lower:
+        return 15
+    if "sprint" in lower:
+        return 25
+    if "race" in lower:
+        return 45
+    return 45
+
+
+def live_sessions():
+    # Sessions that started up to 4 hours ago or start within a day and a half.
+    if datetime.now() - live_cache["at"] < LIVE_FOR:
+        return live_cache["items"]
+    now = datetime.now(timezone.utc)
+    items = []
+    try:
+        week = week_program(now)
+    except Exception:
+        app.logger.exception("Could not load the sessions for the live badge")
+        week = []
+    for item in week:
+        session = item["session"]
+        if not now - timedelta(hours=4) <= session["when"] <= now + timedelta(hours=36):
+            continue
+        race = item["race"]
+        items.append({
+            "series": item["series"].ID,
+            # "F1" like in the menu, so the strip fits on a phone.
+            "seriesName": item["series"].SHORT if item["series"].ID == "f1" else item["series"].NAME,
+            "round": race["round"],
+            "race": f"{race['flag']} {race['name']}",
+            "name": session["name"],
+            "utc": session["utc"],
+            "mins": session_minutes(item["series"].ID, session["name"]),
+            "url": url_for("calendar", series_id=item["series"].ID, season=item["season"]) + f"#round-{race['round']}",
+        })
+    live_cache["items"] = items
+    live_cache["at"] = datetime.now()
+    return items
+
+
+def live_for(lang):
+    t = TRANSLATIONS[lang]
+    return [{**item, "name": t.get(item["name"], item["name"])} for item in live_sessions()]
+
+
 @app.route("/")
 def index():
     lang = get_lang()
@@ -720,7 +805,7 @@ def driver_data(series_id, season, slug):
         app.logger.exception("Could not load the driver's season")
         return jsonify({"results": []}), 503
     if data is None:
-        return jsonify({"results": [], "labels": [], "stats": None, "career": None})
+        return jsonify({"results": [], "labels": [], "stats": None, "career": None, "teammate": None})
 
     career = None
     if series.ID == "f1" and data["driver"].get("id"):
@@ -732,7 +817,8 @@ def driver_data(series_id, season, slug):
     labels = []
     for label in data["labels"]:
         labels.append({"key": label, "text": t.get(label, label)})
-    response = jsonify({"results": data["results"], "labels": labels, "stats": data["stats"], "career": career})
+    response = jsonify({"results": data["results"], "labels": labels, "stats": data["stats"], "career": career,
+                        "teammate": data["teammate"]})
     response.headers["Cache-Control"] = cache_for(season)
     return response
 
@@ -821,11 +907,6 @@ def manifest():
     response = make_response(MANIFEST)
     response.mimetype = "application/manifest+json"
     return response
-
-
-@app.route("/about")
-def about():
-    return "<h1>About</h1><p>Calendars, results and standings for motorsport series.</p>"
 
 
 @app.route("/favicon.ico")

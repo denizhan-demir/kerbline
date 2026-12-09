@@ -340,4 +340,63 @@ def driver_season(series, season, slug):
         results.append({**item, "races": result["races"], "points": round(result["points"], 1)})
 
     labels.sort(key=lambda label: RACE_ORDER.index(label) if label in RACE_ORDER else len(RACE_ORDER))
-    return {"driver": driver, "results": results, "labels": labels, "stats": stats}
+    return {"driver": driver, "results": results, "labels": labels, "stats": stats,
+            "teammate": teammate_battle(data, driver)}
+
+
+def main_results(driver):
+    # (round, race label) -> position, for the races that count (no sprints).
+    found = {}
+    for number, result in driver["rounds"].items():
+        for race in result["races"]:
+            if race["main"]:
+                found[(number, race["label"])] = race["position"]
+    return found
+
+
+def teammate_battle(data, driver):
+    # The driver against their teammate this season: who finished ahead in the races they both
+    # drove, and the points, wins and podiums of each. The teammate is whoever is in the same team
+    # now and shared the most races (more than one if someone was replaced during the season).
+    mine = main_results(driver)
+    best = None
+    for other in data["drivers"].values():
+        if other is driver or other["team"] != driver["team"]:
+            continue
+        theirs = main_results(other)
+        shared = [key for key in mine if key in theirs]
+        if shared and (best is None or len(shared) > len(best[1])):
+            best = (other, shared, theirs)
+    if best is None:
+        return None
+    other, shared, theirs = best
+
+    ahead = behind = 0
+    for key in shared:
+        a, b = mine[key], theirs[key]
+        a_finished, b_finished = isinstance(a, int), isinstance(b, int)
+        if not a_finished and not b_finished:
+            continue   # both out: nobody beat anybody
+        if a_finished and (not b_finished or a < b):
+            ahead += 1
+        else:
+            behind += 1
+
+    def numbers(results, rounds):
+        finishes = [position for position in results.values() if isinstance(position, int)]
+        return {
+            "points": round(sum(result["points"] for result in rounds.values()), 1),
+            "wins": sum(1 for position in finishes if position == 1),
+            "podiums": sum(1 for position in finishes if position <= 3),
+        }
+
+    me, them = numbers(mine, driver["rounds"]), numbers(theirs, other["rounds"])
+    return {
+        "name": other["name"], "slug": other["slug"],
+        "rows": [
+            {"key": "ahead", "me": ahead, "them": behind},
+            {"key": "points", "me": me["points"], "them": them["points"]},
+            {"key": "wins", "me": me["wins"], "them": them["wins"]},
+            {"key": "podiums", "me": me["podiums"], "them": them["podiums"]},
+        ],
+    }
