@@ -101,6 +101,8 @@ TRANSLATIONS = {
         "calendar_help": "Every session goes into your calendar and updates by itself when times change.",
         "not_available": "The {season} calendar isn't available yet.",
         "no_standings": "Standings for {season} aren't available yet.",
+        "see_final_standings": "See the {season} final standings",
+        "see_calendar": "See the {season} calendar",
         "unavailable": "Data is unavailable right now. Please try again later.",
         "loading": "Loading results…",
         "next": "NEXT",
@@ -228,6 +230,8 @@ TRANSLATIONS = {
         "calendar_help": "Bütün seanslar takvimine eklenir, saatler değişirse kendiliğinden güncellenir.",
         "not_available": "{season} takvimi henüz mevcut değil.",
         "no_standings": "{season} puan durumu henüz mevcut değil.",
+        "see_final_standings": "{season} sezonunun final puan durumuna bak",
+        "see_calendar": "{season} takvimine bak",
         "unavailable": "Verilere şu anda ulaşılamıyor. Lütfen daha sonra tekrar dene.",
         "loading": "Sonuçlar yükleniyor…",
         "next": "SIRADAKİ",
@@ -367,6 +371,45 @@ def cache_for(season):
     return "public, max-age=600"
 
 
+# ---------- Which season the menus open ----------
+# Usually this year. But from New Year until the first race this year's standings are still
+# empty, and a series may not have published its new calendar yet. Then the menus open last
+# year instead, so people get last season's final standings rather than an empty page.
+
+SHOWN_FOR = timedelta(minutes=10)
+shown_cache = {}   # (series id, page, year) -> (season, when it was worked out)
+
+
+def season_shown(series, page):
+    year = datetime.now().year
+    key = (series.ID, page, year)
+    cached = shown_cache.get(key)
+    if cached and datetime.now() - cached[1] < SHOWN_FOR:
+        return cached[0]
+    try:
+        if page == "standings":
+            has_data = bool(series.get_standings(year)["drivers"])
+        else:
+            has_data = bool(series.get_races(year))
+    except Exception:
+        return year
+    season = year if has_data else year - 1
+    shown_cache[key] = (season, datetime.now())
+    return season
+
+
+def menu_season(series, page, season=None):
+    # The season a "Calendar" or "Standings" link opens. On the current pages (this year, or
+    # last year standing in for it) the links follow season_shown, so from last season's final
+    # standings "Calendar" still opens the new season. Browsing an older season, they stay in it.
+    if not isinstance(season, int):
+        season = None
+    current = {season_shown(series, "calendar"), season_shown(series, "standings")}
+    if season is None or season in current:
+        return season_shown(series, page)
+    return season
+
+
 def get_seasons(series, season):
     this_year = datetime.now().year
     if season < series.FIRST_SEASON or season > this_year + 1:
@@ -398,6 +441,8 @@ def render_page(template, lang, **context):
         series_list=list(SERIES.values()),
         default_series=SERIES[DEFAULT_SERIES],
         this_year=datetime.now().year,
+        season_shown=season_shown,
+        menu_season=menu_season,
         # The intro tour for this page (texts in tour.py, shown by static/tour.js).
         tour=tour.tour_for(context.get("page"), lang),
         **context,
@@ -549,8 +594,10 @@ def index():
         # Moto2 and Moto3 share the MotoGP weekend, so they stay off the home page.
         if getattr(series, "ON_HOME", True):
             item = next_race_for(series, now)
-            item["favourite"] = favourite_for(series, now.year)
-            item["champion"] = champion_for(series, now.year, lang)
+            # Until the new season starts, last season's final standings (and champion) count.
+            shown = season_shown(series, "standings")
+            item["favourite"] = favourite_for(series, shown)
+            item["champion"] = champion_for(series, shown, lang)
             upcoming.append(item)
     # Soonest race first; series without a next race go last.
     upcoming.sort(key=lambda item: item["race"]["main"]["when"] if item["race"] else datetime.max.replace(tzinfo=timezone.utc))
@@ -559,8 +606,8 @@ def index():
 
 @app.route("/<series_id>")
 def series_home(series_id):
-    get_series(series_id)
-    return redirect(url_for("calendar", series_id=series_id, season=datetime.now().year))
+    series = get_series(series_id)
+    return redirect(url_for("calendar", series_id=series_id, season=season_shown(series, "calendar")))
 
 
 @app.route("/<series_id>/<int:season>")
@@ -800,8 +847,9 @@ def warm_up():
     now = datetime.now(timezone.utc)
     for series in SERIES.values():
         jobs = [
-            lambda: series.get_races(now.year),
-            lambda: series.get_standings(now.year),
+            # season_shown looks at this year first, so both years get loaded when needed.
+            lambda: series.get_races(season_shown(series, "calendar")),
+            lambda: series.get_standings(season_shown(series, "standings")),
             lambda: next_race_for(series, now),
             lambda: champions.points_left(series, now.year),
             lambda: season_results.get_season(series, now.year),

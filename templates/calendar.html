@@ -103,7 +103,12 @@
     {% endif %}
 
     {% if not races %}
-    <p class="note">{{ t.not_available.format(season=season) }}</p>
+    <p class="note">
+        {{ t.not_available.format(season=season) }}
+        {% if season >= this_year %}
+        <a href="{{ url_for('calendar', series_id=series.ID, season=this_year - 1) }}">{{ t.see_calendar.format(season=this_year - 1) }}</a>
+        {% endif %}
+    </p>
     {% endif %}
 
     {# Kerbline's prediction for the next race (predict.js fills it in, or hides it if there's nothing to show). #}

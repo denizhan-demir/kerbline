@@ -44,6 +44,15 @@ TEAM_COLORS = {
     "alfa": "#C92D4B",
     "sauber": "#52E252",
     "haas": "#B6BABD",
+    "audi": "#F2463C",
+    "cadillac": "#E8E8E8",
+}
+
+# New teams by name, whatever id the API gives them (Audi took over Sauber's entry, so its id
+# might even still be "sauber"). Audi: its "lava red"; Cadillac: the white of its livery.
+BRAND_COLORS = {
+    "audi": "#F2463C",
+    "cadillac": "#E8E8E8",
 }
 
 POSITION_LABELS = {"R": "DNF", "D": "DSQ", "E": "EX", "W": "DNS", "F": "DNQ", "N": "NC"}
@@ -55,7 +64,11 @@ def max_age_for(season):
     return timedelta(minutes=30)
 
 
-def team_color(team_id):
+def team_color(team_id, name=""):
+    lower = name.lower()
+    for brand, color in BRAND_COLORS.items():
+        if brand in lower:
+            return color
     return TEAM_COLORS.get(team_id, "#9a9aa8")
 
 
@@ -135,7 +148,7 @@ def make_driver(result):
         "code": driver.get("code", driver["familyName"][:3].upper()),
         "flag": flag_for_nationality(driver.get("nationality", "")),
         "team": result["Constructor"]["name"],
-        "color": team_color(result["Constructor"]["constructorId"]),
+        "color": team_color(result["Constructor"]["constructorId"], result["Constructor"].get("name", "")),
     }
 
 
@@ -222,7 +235,7 @@ def get_standings(season):
             "name": driver["givenName"] + " " + driver["familyName"],
             "flag": flag_for_nationality(driver.get("nationality", "")),
             "team": team["name"],
-            "color": team_color(team["constructorId"]),
+            "color": team_color(team["constructorId"], team.get("name", "")),
             "points": row.get("points", "0"),
             "wins": row.get("wins", "0"),
         })
@@ -233,7 +246,7 @@ def get_standings(season):
         teams.append({
             "position": row.get("positionText", row.get("position", "")),
             "name": team["name"],
-            "color": team_color(team["constructorId"]),
+            "color": team_color(team["constructorId"], team.get("name", "")),
             "points": row.get("points", "0"),
             "wins": row.get("wins", "0"),
         })

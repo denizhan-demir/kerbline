@@ -11,7 +11,13 @@ data-name="{{ row.name }}" data-slug="{{ row.name | slug }}" data-flag="{{ row.f
     {% set filled_groups = standings.groups | selectattr("rows") | list %}
 
     {% if not standings.drivers and not filled_groups %}
-    <p class="note">{{ t.no_standings.format(season=season) }}</p>
+    <p class="note">
+        {{ t.no_standings.format(season=season) }}
+        {# Before the first race of the season: point to last season's final standings. #}
+        {% if season == this_year %}
+        <a href="{{ url_for('standings', series_id=series.ID, season=season - 1) }}">{{ t.see_final_standings.format(season=season - 1) }}</a>
+        {% endif %}
+    </p>
     {% endif %}
 
     {% if standings.drivers %}
