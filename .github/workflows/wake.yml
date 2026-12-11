@@ -1,0 +1,62 @@
+name: Wake up the site
+
+# Now and then Render stops the free instance (a restart on their side). The cron-job.org ping
+# can't start it again, only a real browser can: Render's loading page starts the site.
+# So every 15 minutes GitHub checks the site and, if it's down, opens it in Chrome and waits.
+# Same hours as the cron-job.org ping (Budapest time 00:00-00:59 and 08:00-23:59).
+# Run it by hand: GitHub > Actions > Wake up the site > Run workflow.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check the site
+        id: check
+        run: |
+          hour=$(TZ=Europe/Budapest date +%-H)
+          if [ "$hour" -ge 1 ] && [ "$hour" -lt 8 ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "Night in Budapest (${hour}h): the site is allowed to sleep."
+            echo "status=night" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          status=$(curl -s -o /dev/null -w "%{http_code}" --max-time 40 https://kerbline.onrender.com/health || true)
+          echo "The site answered: $status"
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+
+      - name: Wake it up in a real browser
+        if: steps.check.outputs.status != '200' && steps.check.outputs.status != 'night'
+        run: |
+          npm install --no-save --no-audit --no-fund playwright-core@1
+          cat > wake.mjs <<'EOF'
+          import { chromium } from "playwright-core";
+
+          const SITE = process.env.SITE || "https://kerbline.onrender.com/";
+          const browser = await chromium.launch({ channel: process.env.CHANNEL || "chrome" });
+          const page = await browser.newPage({
+            userAgent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+          });
+          // Render's loading page starts the site and reloads itself once it's up.
+          await page.goto(SITE, { timeout: 60000 }).catch((error) => console.log("Opening the page:", error.message));
+
+          let awake = false;
+          for (let second = 5; second <= 180 && !awake; second += 5) {
+            await page.waitForTimeout(5000);
+            const response = await fetch(SITE + "health").catch(() => null);
+            const title = await page.title().catch(() => "");
+            console.log(`${second} s: ${response ? response.status : "no answer"} (page: ${title})`);
+            awake = response?.status === 200;
+          }
+          await browser.close();
+          if (!awake) {
+            console.log("The site is still down after 3 minutes.");
+            process.exit(1);
+          }
+          console.log("The site is up.");
+          EOF
+          node wake.mjs
